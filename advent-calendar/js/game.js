@@ -144,7 +144,7 @@
           h("li", null, "Окошко открывается в свой день. Пропустили — можно открыть позже."),
           h("li", null, "Прогресс хранится в этом браузере на этом устройстве."),
           h("li", null, "Задания со значком ⭐ — для тех, кто хочет посложнее."),
-          h("li", null, "🍀 В рождественском окошке 25 декабря может спрятаться приз: скидка 10% на занятие или бесплатный урок!"))
+          h("li", null, "🎁 В окошке 25 декабря вас ждёт подарок: скидка 10% на занятие или бесплатный урок!"))
       )
     );
     setTimeout(() => inp.focus(), 50);
@@ -229,7 +229,7 @@
     add(app, 
       h("div", { class: "topbar" },
         h("div", { class: "who" }, "🎅 " + me.name, " ", h("small", null, "⭐ " + starCount())),
-        h("div", null, me.prize ? h("button", { class: "chip gold", onclick: () => renderPrize(false) }, "🍀 Мой приз") : null, " ", musicBtn(), " ", h("button", { class: "chip", onclick: renderLogin }, "👤 Сменить"))),
+        h("div", null, me.prize ? h("button", { class: "chip gold", onclick: () => renderPrize(false) }, "🎁 Мой подарок") : null, " ", musicBtn(), " ", h("button", { class: "chip", onclick: renderLogin }, "👤 Сменить"))),
       titleBlock(true),
       notice,
       h("div", { class: "scene" },
@@ -300,25 +300,24 @@
     p.stars = Math.max(p.stars || 0, ratio >= 0.85 ? 3 : ratio >= 0.6 ? 2 : 1);
     const first = !p.redo;
     p.done = true;
-    const won = first ? rollPrize(d) : null;
+    const won = null;
     save();
     Music.fanfare(); burst();
     if (won) return renderPrize(true);
     renderDone(d, false);
   }
   /* ── random surprise prize: one per player ── */
-  const PRIZE_CHANCE = 0.4; // only in the Christmas window (25 Dec)
+  /* ── Christmas gift (25 Dec): everyone gets one, type is random ── */
   const PRIZES = {
-    disc: { t: "10% OFF", s: "скидка 10% на одно занятие английским", e: "🎟️" },
+    disc: { t: "10% OFF", s: "скидка 10% на занятие английским", e: "🎟️" },
     free: { t: "1 FREE LESSON", s: "один бесплатный урок английского", e: "🎓" }
   };
-  function rollPrize(d) {
-    if (me.prize || d !== A.giftDay || TEST) return null;
-    if (Math.random() >= PRIZE_CHANCE) return null;
+  function drawGift() {
+    if (me.prize) return me.prize;
     const type = Math.random() < 0.35 ? "free" : "disc";
     const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     let code = "LEYA-"; for (let k = 0; k < 4; k++) code += abc[Math.floor(Math.random() * abc.length)];
-    me.prize = { type, day: d, code, at: new Date().toLocaleDateString("ru-RU") };
+    me.prize = { type, day: A.giftDay, code, at: new Date().toLocaleDateString("ru-RU") };
     return me.prize;
   }
   function renderPrize(fresh) {
@@ -748,20 +747,43 @@
 
   RENDER.gift = (st, box, next, foot) => {
     box.querySelector("h3") && box.querySelector("h3").remove();
-    add(box, 
-      h("div", { class: "cert" },
-        h("div", { class: "k" }, "Christmas English Advent Calendar"),
-        h("div", { class: "t" }, "Gift Certificate"),
-        h("div", null, "This certificate is presented to"),
-        h("div", { class: "n" }, me.name),
-        h("div", { class: "gift" },
-          h("div", null, "🎄 10% OFF", h("small", null, "скидка 10% на абонемент занятий английским")),
-          h("div", null, "🎓 1 FREE LESSON", h("small", null, "бесплатный урок-консультация: уровень, цели и план, как к ним прийти"))),
-        h("div", { class: "from" }, "with love, leya.english"),
-        h("div", { class: "seal" }, "🎁")),
-      h("div", { class: "callout" }, "🎁 ", h("b", null, "Как получить подарок:"), " сделайте скриншот этого сертификата и пришлите его в личные сообщения группы. Преподаватель ответит и подберёт удобное время для консультации."));
-    burst(["🎁", "⭐", "🎄", "💝"]);
-    add(foot, h("span", { class: "sp" }), h("button", { class: "btn gold", onclick: () => next(0, 0) }, "Забрать подарок ✓"));
+    const certOf = z => {
+      const P = PRIZES[z.type];
+      return [
+        h("div", { class: "cert" },
+          h("div", { class: "k" }, "Christmas English Advent Calendar"),
+          h("div", { class: "t" }, "Gift Certificate"),
+          h("div", null, "This certificate is presented to"),
+          h("div", { class: "n" }, me.name),
+          h("div", { class: "gift" }, h("div", null, P.e + " " + P.t, h("small", null, P.s))),
+          h("div", null, "Код: ", h("b", { style: "font-size:20px;letter-spacing:2px" }, z.code)),
+          h("div", { class: "from" }, "with love, leya.english"),
+          h("div", { class: "seal" }, "🎁")),
+        h("div", { class: "callout" }, "🎁 ", h("b", null, "Как получить подарок:"), " сделайте скриншот этого сертификата и пришлите его с кодом в личные сообщения группы. Преподаватель ответит и подберёт удобное время.")];
+    };
+    const done = h("button", { class: "btn gold", onclick: () => next(0, 0) }, "Забрать подарок ✓");
+    if (me.prize) {
+      add(box, certOf(me.prize));
+      add(foot, h("span", { class: "sp" }), done);
+      return;
+    }
+    const stage = h("div", { style: "text-align:center" },
+      h("div", { class: "big-emoji gift-box" }, "🎁"),
+      h("p", { class: "lead" }, "Под ёлкой вас ждёт подарок от преподавателя! Внутри одно из двух:"),
+      h("div", { class: "gift", style: "display:grid;gap:8px;max-width:420px;margin:10px auto" },
+        h("div", { class: "why" }, "🎟️ ", h("b", null, "скидка 10%"), " на занятие"),
+        h("div", { class: "why" }, "🎓 ", h("b", null, "бесплатный урок"))),
+      h("p", null, "Что достанется именно вам? Нажмите и узнайте!"));
+    const openBtn = h("button", { class: "btn", onclick: () => {
+      const z = drawGift();
+      save();
+      openBtn.remove();
+      stage.replaceWith(...certOf(z));
+      Music.fanfare(); burst(["🎁", "⭐", "🎄", "💝", "🎉"]);
+      add(foot, done);
+    } }, "🎁 Открыть подарок");
+    add(box, stage);
+    add(foot, h("span", { class: "sp" }), openBtn);
   };
 
   RENDER.final = (st, box, next, foot) => {
