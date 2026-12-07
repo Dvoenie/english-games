@@ -143,7 +143,8 @@
         h("ul", { class: "how" },
           h("li", null, "Окошко открывается в свой день. Пропустили — можно открыть позже."),
           h("li", null, "Прогресс хранится в этом браузере на этом устройстве."),
-          h("li", null, "Задания со значком ⭐ — для тех, кто хочет посложнее."))
+          h("li", null, "Задания со значком ⭐ — для тех, кто хочет посложнее."),
+          h("li", null, "🍀 За любым окошком может спрятаться приз: скидка 10% на занятие или бесплатный урок!"))
       )
     );
     setTimeout(() => inp.focus(), 50);
@@ -228,7 +229,7 @@
     add(app, 
       h("div", { class: "topbar" },
         h("div", { class: "who" }, "🎅 " + me.name, " ", h("small", null, "⭐ " + starCount())),
-        h("div", null, musicBtn(), " ", h("button", { class: "chip", onclick: renderLogin }, "👤 Сменить"))),
+        h("div", null, me.prize ? h("button", { class: "chip gold", onclick: () => renderPrize(false) }, "🍀 Мой приз") : null, " ", musicBtn(), " ", h("button", { class: "chip", onclick: renderLogin }, "👤 Сменить"))),
       titleBlock(true),
       notice,
       h("div", { class: "scene" },
@@ -297,9 +298,49 @@
     const p = prog(d);
     const ratio = p.max ? p.pts / p.max : 1;
     p.stars = Math.max(p.stars || 0, ratio >= 0.85 ? 3 : ratio >= 0.6 ? 2 : 1);
-    p.done = true; save();
+    const first = !p.redo;
+    p.done = true;
+    const won = first ? rollPrize(d) : null;
+    save();
     Music.fanfare(); burst();
+    if (won) return renderPrize(true);
     renderDone(d, false);
+  }
+  /* ── random surprise prize: one per player ── */
+  const PRIZE_CHANCE = 0.15;
+  const PRIZES = {
+    disc: { t: "10% OFF", s: "скидка 10% на одно занятие английским", e: "🎟️" },
+    free: { t: "1 FREE LESSON", s: "один бесплатный урок английского", e: "🎓" }
+  };
+  function rollPrize(d) {
+    if (me.prize || D[d].gift || D[d].final || TEST) return null;
+    if (Math.random() >= PRIZE_CHANCE) return null;
+    const type = Math.random() < 0.7 ? "disc" : "free";
+    const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let code = "LEYA-"; for (let k = 0; k < 4; k++) code += abc[Math.floor(Math.random() * abc.length)];
+    me.prize = { type, day: d, code, at: new Date().toLocaleDateString("ru-RU") };
+    return me.prize;
+  }
+  function renderPrize(fresh) {
+    const z = me.prize, P = PRIZES[z.type];
+    if (fresh) setTimeout(() => burst(["🎁", "🎉", "⭐", "✨"]), 200);
+    const body = h("div", { class: "card", style: "text-align:center" },
+      fresh ? h("h2", null, "Сюрприз! 🎉") : h("h2", null, "Ваш приз 🎁"),
+      fresh ? h("p", { class: "lead" }, `За окошком ${z.day} спрятался приз, и он достался именно вам!`) : null,
+      h("div", { class: "cert" },
+        h("div", { class: "k" }, "Christmas English Advent Calendar"),
+        h("div", { class: "t" }, "Lucky Surprise"),
+        h("div", { class: "n" }, me.name),
+        h("div", { class: "gift" }, h("div", null, P.e + " " + P.t, h("small", null, P.s))),
+        h("div", null, "Код: ", h("b", { style: "font-size:20px;letter-spacing:2px" }, z.code)),
+        h("div", { style: "font-size:13px;color:var(--ink2);margin-top:4px" }, "Окошко " + z.day + " · " + z.at),
+        h("div", { class: "from" }, "leya.english"),
+        h("div", { class: "seal" }, "🍀")),
+      h("div", { class: "callout" }, "🎁 ", h("b", null, "Как получить:"), " сделайте скриншот и пришлите его с кодом в личные сообщения группы. Приз выпадает только один раз за весь календарь."),
+      h("div", { class: "foot", style: "justify-content:center" },
+        h("button", { class: "btn gold", onclick: () => renderDone(z.day, false) }, "Дальше →"),
+        h("button", { class: "btn", onclick: renderHouse }, "К домику 🏠")));
+    dayFrame(z.day, null, body);
   }
   function renderDone(d, again) {
     const p = prog(d), dd = D[d];
