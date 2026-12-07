@@ -277,6 +277,8 @@ details.textbox summary { cursor: pointer; font-weight: 800; color: var(--green)
 .wq { margin: 6px 0 12px; padding-left: 22px; line-height: 1.5; font-size: 16px; font-weight: 600; }
 .wq li { margin: 6px 0; }
 .wq .say { width: 28px; height: 28px; font-size: 13px; vertical-align: middle; }
+.gift-box { font-size: 84px; animation: wiggle 1.2s infinite; display: inline-block; }
+@keyframes wiggle { 0%,100% { transform: rotate(0); } 20% { transform: rotate(-8deg) scale(1.05); } 40% { transform: rotate(8deg) scale(1.05); } 60% { transform: rotate(0); } }
 /* board */
 .board { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .board label { display: block; background: #fff; border-radius: 12px; padding: 10px; border: 2px solid var(--line); }
