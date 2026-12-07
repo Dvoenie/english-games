@@ -70,7 +70,25 @@
       document.body.append(s); setTimeout(() => s.remove(), 1700);
     }
   }
+  let voiceEl = null;
   function speak(text, rate) {
+    const id = window.VOICE && window.VOICE[text];
+    if (id) {
+      try {
+        if (voiceEl) { voiceEl.pause(); voiceEl.onended = null; }
+        try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (e) {}
+        voiceEl = new Audio("audio/voice/" + id + ".mp3?v=1");
+        voiceEl.playbackRate = rate && rate < 0.7 ? 0.75 : 1;
+        if (window.Music && Music.duck) Music.duck(true);
+        voiceEl.onended = voiceEl.onerror = () => { if (window.Music && Music.duck) Music.duck(false); };
+        const pr = voiceEl.play();
+        if (pr && pr.catch) pr.catch(() => { if (window.Music && Music.duck) Music.duck(false); speakTTS(text, rate); });
+        return true;
+      } catch (e) { /* fall back to the browser voice */ }
+    }
+    return speakTTS(text, rate);
+  }
+  function speakTTS(text, rate) {
     if (!("speechSynthesis" in window)) { toast("Ваш браузер не умеет озвучивать текст 😔"); return false; }
     try {
       speechSynthesis.cancel();
@@ -623,7 +641,7 @@
   RENDER.listen = (st, box, next, foot) => {
     const area = h("div"); add(box, area);
     let k = 0, pts = 0;
-    const tts = "speechSynthesis" in window;
+    const tts = true;
     add(foot, h("span", { class: "sp" }));
     function show() {
       area.innerHTML = "";
