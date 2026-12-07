@@ -144,7 +144,7 @@
           h("li", null, "Окошко открывается в свой день. Пропустили — можно открыть позже."),
           h("li", null, "Прогресс хранится в этом браузере на этом устройстве."),
           h("li", null, "Задания со значком ⭐ — для тех, кто хочет посложнее."),
-          h("li", null, "🍀 За последним окошком 31 декабря может спрятаться приз: скидка 10% на занятие или бесплатный урок!"))
+          h("li", null, "🍀 В рождественском окошке 25 декабря может спрятаться приз: скидка 10% на занятие или бесплатный урок!"))
       )
     );
     setTimeout(() => inp.focus(), 50);
@@ -307,13 +307,13 @@
     renderDone(d, false);
   }
   /* ── random surprise prize: one per player ── */
-  const PRIZE_CHANCE = 0.4; // only in the last window (31 Dec)
+  const PRIZE_CHANCE = 0.4; // only in the Christmas window (25 Dec)
   const PRIZES = {
     disc: { t: "10% OFF", s: "скидка 10% на одно занятие английским", e: "🎟️" },
     free: { t: "1 FREE LESSON", s: "один бесплатный урок английского", e: "🎓" }
   };
   function rollPrize(d) {
-    if (me.prize || d !== A.lastDay || TEST) return null;
+    if (me.prize || d !== A.giftDay || TEST) return null;
     if (Math.random() >= PRIZE_CHANCE) return null;
     const type = Math.random() < 0.35 ? "free" : "disc";
     const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -326,7 +326,7 @@
     if (fresh) setTimeout(() => burst(["🎁", "🎉", "⭐", "✨"]), 200);
     const body = h("div", { class: "card", style: "text-align:center" },
       fresh ? h("h2", null, "Сюрприз! 🎉") : h("h2", null, "Ваш приз 🎁"),
-      fresh ? h("p", { class: "lead" }, `За последним окошком спрятался приз, и он достался именно вам!`) : null,
+      fresh ? h("p", { class: "lead" }, `В рождественском окошке спрятался ещё один приз, и он достался именно вам!`) : null,
       h("div", { class: "cert" },
         h("div", { class: "k" }, "Christmas English Advent Calendar"),
         h("div", { class: "t" }, "Lucky Surprise"),
