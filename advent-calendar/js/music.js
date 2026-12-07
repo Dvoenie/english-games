@@ -128,6 +128,10 @@
       playing = false;
       if (bg) fade(0, 500, () => bg.pause());
     },
+    duck(on) {
+      if (!bg || !playing) return;
+      fade(on ? 0.08 : 0.4, on ? 250 : 700);
+    },
     ding(ok) {
       try {
         ensureCtx();
